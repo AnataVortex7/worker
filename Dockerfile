@@ -1,14 +1,17 @@
-FROM golang:1.25-alpine AS builder
-WORKDIR /app
-COPY go.mod go.sum ./
-RUN go mod download
-COPY . .
-RUN go build -o worker .
+FROM python:3.11-slim
 
-FROM alpine:latest
-RUN apk add --no-cache ca-certificates tzdata
 WORKDIR /app
-COPY --from=builder /app/worker .
-RUN mkdir -p sessions
-EXPOSE 8080
-CMD ["./worker"]
+ENV PYTHONUNBUFFERED=1
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl git procps \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY testing.txt .
+RUN pip install --no-cache-dir -r testing.txt
+
+COPY . .
+
+EXPOSE 8000
+
+CMD ["python3", "hub_agent.py", "--exec", "python3 test.py"]
